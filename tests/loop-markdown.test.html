@@ -27,6 +27,27 @@ const cases = [
     '<tbody><tr><td>' + P(R('a|b')) + P(R('line 2')) + '</td><td>' + P(R('Ann')) + '</td></tr></tbody>' +
     '<tfoot><tr><td>New</td></tr></tfoot></table>'),
     '| Action | Owner |\n| --- | --- |\n| a\\|b<br>line 2 | Ann |\n'],
+  ['table cell: list, image, line breaks, heading text, empty table dropped', page(
+    '<table><tbody></tbody></table>' +
+    '<table><tr><th>' + P(R('Head'), 'role="heading" aria-level="2"') + '</th><th>Plain\n  text</th></tr>' +
+    '<tr><td>' + LI('one') + LI('two', 2) + '</td><td><div><img src="data:image/png;base64,AAA=" alt="logo"></div></td></tr></table>'),
+    '| Head | Plain<br>text |\n| --- | --- |\n| - one<br>- two | ![logo](data:image/png;base64,AAA=) |\n'],
+  ['images: own block, inline in a paragraph, address with spaces and brackets', page(
+    '<div class="image-wrapper"><img src="data:image/png;base64,QUJD" alt="a [chart]"></div>' +
+    P(R('see ') + '<img src="https://x.test/a b(1).png">')),
+    '![a chart](data:image/png;base64,QUJD)\n\nsee ![](https://x.test/a%20b%281%29.png)\n'],
+  ['Loop table component inside a paragraph (shape of a real page, 2026-12); image with placeholder alt', page(
+    P(R('Intro')) +
+    '<div class="scriptor-paragraph"><span class="scriptor-inline"><div class="scriptor-hosting-element scriptor-component-block" contenteditable="false">' +
+    '<table aria-hidden="true"><tbody><tr><td aria-hidden="true">grab</td></tr></tbody></table>' +
+    '<table class="tablero-data-table" role="table"><thead><tr><th aria-hidden="true"></th><th role="columnheader"><div>' + P(R('Column 1')) + '</div></th>' +
+    '<th role="columnheader"><div>' + P(R('Column 2')) + '</div></th></tr></thead><tbody>' +
+    '<tr><td aria-hidden="true"><div>1</div></td><td role="cell"><div>' + P(R('astesd')) + '</div></td><td role="cell"><div>' + P(R('aa')) + '</div></td></tr>' +
+    '<tr><td aria-hidden="true"><div>2</div></td><td role="cell"><div>' + P(R('asd')) + '</div></td><td role="cell"><div></div></td></tr>' +
+    '</tbody><tfoot></tfoot></table></div></span></div>' +
+    '<div class="scriptor-paragraph"><div class="scriptor-image scriptor-inline" aria-hidden="false">' +
+    '<img class="scriptor-image-element" src="data:image/png;base64,iVBO" alt="Image has no description"></div></div>'),
+    'Intro\n\n| Column 1 | Column 2 |\n| --- | --- |\n| astesd | aa |\n| asd |  |\n\n![](data:image/png;base64,iVBO)\n'],
   ['divider and empty paragraphs', page(P(R('above')) + P(R(' ')) + '<div class="scriptor-horizontal-divider"></div>' + P(R('below'))),
     'above\n\n---\n\nbelow\n'],
   ['buttons, icons and hidden runs are dropped', page(P(R('keep') + '<button>Add</button><svg></svg><span class="scriptor-nonDisplayable-textRun">x</span>')), 'keep\n'],
