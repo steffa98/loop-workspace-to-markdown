@@ -3,6 +3,8 @@
 // (headings carry role="heading" aria-level), bold/italic are inline styles on <span>s, links are spans whose
 // title starts with the URL, each list item is its own one-item <ul>, and tables are real <table>s whose cells
 // hold more Scriptor paragraphs. Checked against real pages in 2026-11.
+// Images are already data: URLs in the print view, so they stay inside the .md file. A Loop table is a component
+// inside a paragraph (.scriptor-component-block), with its grabber and row-number cells marked aria-hidden.
 
 const LOOP_UI = 'button, svg, [aria-hidden="true"], [role="toolbar"], tfoot, .scriptor-nonDisplayable-textRun';
 
@@ -19,10 +21,11 @@ function loopToMarkdown(html, headingShift = 1) {
 
 function collectBlocks(el, blocks, headingShift) {
   for (const child of el.children) {
-    if (child.tagName === 'TABLE') blocks.push({ md: tableMarkdown(child) });
+    if (child.tagName === 'TABLE') { const md = tableMarkdown(child); if (md) blocks.push({ md }); }
+    else if (child.tagName === 'IMG') blocks.push({ md: imageMarkdown(child) });
     else if (child.tagName === 'LI') blocks.push({ md: listItemMarkdown(child), list: true });
     else if (child.tagName === 'HR' || child.classList.contains('scriptor-horizontal-divider')) blocks.push({ md: '---' });
-    else if (child.classList.contains('scriptor-paragraph')) {
+    else if (child.classList.contains('scriptor-paragraph') && !child.querySelector('table, .scriptor-component-block')) {
       const text = inlineMarkdown(child).trim();
       if (!text) continue;
       const level = child.getAttribute('role') === 'heading' ? Number(child.getAttribute('aria-level')) || 1 : 0;
@@ -36,6 +39,7 @@ function inlineMarkdown(el) {
   for (const node of el.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) { out += node.textContent; continue; }
     if (node.nodeType !== Node.ELEMENT_NODE || node.tagName === 'BR') continue;
+    if (node.tagName === 'IMG') { out += imageMarkdown(node); continue; }
     let text = inlineMarkdown(node);
     if (!text.trim()) { out += text; continue; }
     const style = node.getAttribute('style') || '';
@@ -57,6 +61,13 @@ function wrap(text, marker) {
   return `${before}${marker}${core}${marker}${after}`;
 }
 
+function imageMarkdown(img) {
+  // ponytail: Loop's placeholder alt matched in English only
+  const alt = (img.getAttribute('alt') || '').replace(/^Image has no description$/, '').replace(/[[\]\s]+/g, ' ').trim();
+  const src = (img.getAttribute('src') || '').replace(/[\s()]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+  return src ? `![${alt}](${src})` : '';
+}
+
 function listItemMarkdown(li) {
   const level = Number(li.getAttribute('aria-level')) || 1;
   const markerText = (/--scriptor-list-marker-text:\s*"([^"]*)"/.exec(li.getAttribute('style') || '') || [])[1] || '';
@@ -71,8 +82,11 @@ function tableMarkdown(table) {
   const rows = [...table.querySelectorAll('tr')]
     .filter(tr => tr.closest('table') === table) // not rows of a table nested in a cell
     .map(tr => [...tr.children].map(cell => {
-      const parts = [...cell.querySelectorAll('.scriptor-paragraph, li')].map(p => inlineMarkdown(p).trim()).filter(Boolean);
-      return (parts.length ? parts.join('<br>') : cell.textContent.trim()).replace(/\|/g, '\\|');
+      // A cell holds the same blocks as a page: paragraphs, lists, images, even a table. Markdown cells are one line.
+      const parts = [];
+      collectBlocks(cell, parts, 0);
+      const md = parts.length ? parts.map(b => b.md.replace(/^#+ /, '')).join('\n') : cell.textContent.trim();
+      return md.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, '<br>');
     }))
     .filter(cells => cells.length);
   if (!rows.length) return '';
