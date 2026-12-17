@@ -64,6 +64,13 @@ const cases = [
     '<tr><td>' + PILL('Doe, Jane', 'JD') + '</td><td>' + PILL('Thu, 17 Dec 2026') + '</td></tr></table>'),
     '| Assigned to | Due date |\n| --- | --- |\n| Doe, Jane | Thu, 17 Dec 2026 |\n'],
   ['mention becomes @Name, avatar dropped (shape of a real page, 2026-12)', page(P(R('ask ') + MENTION('Doe, Jane') + R(' today'))), 'ask @Doe, Jane today\n'],
+  ['underline', page(P(R('u', 'text-decoration: underline;'))), '<u>u</u>\n'],
+  ['theme text colour by name; default colour and background ignored', page(P(
+    R('y', 'color: var(--ms-themeColorPaletteFontColorYellow, #fdea3d);') + ' ' +
+    R('n', 'color: var(--colorNeutralForeground1);') + ' ' + R('b', 'background-color: #fff;'))),
+    '<span style="color: yellow">y</span> n b\n'],
+  ['colour outside underline outside bold', page(P(R('x', 'font-weight: 600; color: var(--ms-themeColorPaletteFontColorDarkRed, #a00); text-decoration: underline;'))),
+    '<span style="color: darkred"><u>**x**</u></span>\n'],
 ];
 
 const lines = cases.map(([name, html, expected]) => {

@@ -53,6 +53,10 @@ function inlineMarkdown(el) {
     if (weight && (weight[1] === 'bold' || Number(weight[1]) >= 600)) text = wrap(text, '**');
     if (/font-style:\s*italic/.test(style)) text = wrap(text, '*');
     if (/line-through/.test(style)) text = wrap(text, '~~');
+    if (/text-decoration:[^;]*underline/.test(style)) text = wrap(text, '<u>', '</u>');
+    // Loop's theme colours only; the default text colour is a different variable
+    const color = /(?:^|;)\s*color:\s*var\(--ms-themeColorPaletteFontColor(\w+)/.exec(style);
+    if (color) text = wrap(text, `<span style="color: ${color[1].toLowerCase()}">`, '</span>');
     out += text;
   }
   // ponytail: Markdown characters in the text itself (*, _, `) are not escaped; escape them if exports show stray formatting
@@ -60,9 +64,9 @@ function inlineMarkdown(el) {
 }
 
 // Keeps spaces outside the markers: "**bold** text", not "**bold **text"
-function wrap(text, marker) {
+function wrap(text, open, close = open) {
   const [, before, core, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
-  return `${before}${marker}${core}${marker}${after}`;
+  return `${before}${open}${core}${close}${after}`;
 }
 
 function imageMarkdown(img) {
