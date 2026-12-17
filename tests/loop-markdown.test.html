@@ -1,7 +1,9 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>loop-markdown tests</title>
-<!-- Open this file in Chrome: it runs the converter on made-up Loop HTML and shows PASS/FAIL per case. -->
+<!-- Runs the converter on made-up Loop HTML and on a real print view, and shows PASS/FAIL per case.
+     Serve the repo folder (python -m http.server 8765) and open http://localhost:8765/tests/loop-markdown.test.html:
+     opened as a file, the golden fixtures can't be fetched and the page shows FAIL (golden fetch). -->
 <pre id="out">running…</pre>
 <script src="../loop-markdown.js"></script>
 <script>
@@ -99,10 +101,15 @@ const cases = [
 ];
 
 // Golden: a real Loop print view (2026-12, names and links replaced) and the Markdown it must give.
-// Needs the folder served over http (fetch), see README.
 (async () => {
   const text = path => fetch(path, { cache: 'no-store' }).then(r => r.text());
-  const [html, md] = await Promise.all([text('fixtures/project-brief.print.html'), text('fixtures/project-brief.md')]);
+  const golden = await Promise.all([text('fixtures/project-brief.print.html'), text('fixtures/project-brief.md')]).catch(() => null);
+  if (!golden) {
+    document.title = 'FAIL (golden fetch)';
+    document.getElementById('out').textContent = 'Could not fetch tests/fixtures: serve the repo folder over http (python -m http.server 8765) and open this page from there.';
+    return;
+  }
+  const [html, md] = golden;
   // git on Windows (core.autocrlf) checks the .md out with CRLF; the converter always writes \n
   cases.push(['golden: project-brief (real print view)', html, md.replace(/\r\n/g, '\n')]);
   const lines = cases.map(([name, html, expected]) => {
