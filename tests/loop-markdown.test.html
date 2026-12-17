@@ -93,7 +93,8 @@ const cases = [
 (async () => {
   const text = path => fetch(path, { cache: 'no-store' }).then(r => r.text());
   const [html, md] = await Promise.all([text('fixtures/project-brief.print.html'), text('fixtures/project-brief.md')]);
-  cases.push(['golden: project-brief (real print view)', html, md]);
+  // git on Windows (core.autocrlf) checks the .md out with CRLF; the converter always writes \n
+  cases.push(['golden: project-brief (real print view)', html, md.replace(/\r\n/g, '\n')]);
   const lines = cases.map(([name, html, expected]) => {
     const got = loopToMarkdown(html);
     return got === expected ? `PASS ${name}` : `FAIL ${name}\n  expected: ${JSON.stringify(expected)}\n  got:      ${JSON.stringify(got)}`;
