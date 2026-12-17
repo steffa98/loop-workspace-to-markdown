@@ -16,7 +16,8 @@ const PILL_LABEL = '[data-testid="SharedPill-LabelId"]';
 function loopToMarkdown(html, headingShift = 1) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   doc.querySelectorAll(LOOP_UI).forEach(el => el.remove());
-  doc.querySelectorAll('[aria-hidden="true"]').forEach(el => { if (!el.querySelector(PILL_LABEL)) el.remove(); });
+  // A pill's wrapper gives way to its labels, so tooltips or placeholders beside them don't leak
+  doc.querySelectorAll('[aria-hidden="true"]').forEach(el => el.replaceWith(...el.querySelectorAll(PILL_LABEL)));
   if (!doc.querySelector('.scriptor-paragraph, .scriptor-pageFrame li')) return doc.body.textContent.trim() + '\n';
   const blocks = [];
   collectBlocks(doc.body, blocks, headingShift);

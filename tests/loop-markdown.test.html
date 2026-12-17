@@ -11,9 +11,9 @@ const LI = (text, level = 1, marker = '• ', pos = 1, extra = '') =>
   `<ul><li class="scriptor-listItem-marker-bullet" style='--scriptor-list-marker-text: "${marker}";' aria-level="${level}" aria-posinset="${pos}" ${extra}>${R(text)}<br class="scriptor-EOP"></li></ul>`;
 const page = body => `<div class="scriptor-pageFrame"><div class="scriptor-pageBody">${body}</div></div>`;
 // A Loop pill (task date, assignee): label inside an aria-hidden wrapper, avatar initials in their own aria-hidden span
-const PILL = (label, initials = '') => '<div data-testid="fluidComponentCellTestId"><div role="textbox" data-testid="diasWrapperTestId">' +
+const PILL = (label, initials = '', extra = '') => '<div data-testid="fluidComponentCellTestId"><div role="textbox" data-testid="diasWrapperTestId">' +
   '<div aria-hidden="true" data-testid="diasTextFieldWrapperTestId"><span data-testid="SharedPill-IconId"><span role="img" aria-hidden="true">' + initials + '</span></span>' +
-  '<span data-testid="SharedPill-LabelId"><span data-testid="diasTextFieldTestId">' + label + '</span></span></div></div></div>';
+  '<span data-testid="SharedPill-LabelId"><span data-testid="diasTextFieldTestId">' + label + '</span></span>' + extra + '</div></div></div>';
 const MENTION = name => '<span class="scriptor-inline"><div class="scriptor-hosting-element scriptor-component-inline"><div data-testid="resolvedAtMention" role="button">' +
   '<span data-testid="SharedPill-IconId"><span role="img" aria-hidden="true"><span>JD</span><img src="blob:x"></span></span>' +
   '<span data-testid="SharedPill-LabelId"><div data-testid="displayNameTextField">' + name + '</div></span></div></div></span>';
@@ -72,6 +72,10 @@ const cases = [
     '<table><tr><th>' + P(R('Due date')) + '</th></tr><tr><td>' +
     PILL('<span data-testid="placeholderTestId">Select date</span>').replace('<span data-testid="diasTextFieldTestId">', '<span>') + '</td></tr></table>'),
     '| Due date |\n| --- |\n|  |\n'],
+  ['pill: only its label is kept, other text in the hidden wrapper (tooltip, unmarked placeholder) dropped', page(
+    '<table><tr><th>' + P(R('Assigned to')) + '</th></tr><tr><td>' +
+    PILL('Doe, Jane', 'JD', '<div role="tooltip">Assigned by Smith</div><span>Pick a person</span>') + '</td></tr></table>'),
+    '| Assigned to |\n| --- |\n| Doe, Jane |\n'],
   ['mention becomes @Name, avatar dropped (shape of a real page, 2026-12)', page(P(R('ask ') + MENTION('Doe, Jane') + R(' today'))), 'ask @Doe, Jane today\n'],
   ['underline', page(P(R('u', 'text-decoration: underline;'))), '<u>u</u>\n'],
   ['theme text colour by name; default colour and background ignored', page(P(
