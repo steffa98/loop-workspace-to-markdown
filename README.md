@@ -22,7 +22,7 @@ If it saved you time, you can buy me a coffee: [![Buy me a coffee with Revolut](
 1. **Finding the pages.** The popup reads the page list and the workspace name from the data behind Loop's sidebar, after opening any collapsed folders. It doesn't click through every page.
 2. **Copying the pages.** Each page is opened in Loop's own print view (`loop.cloud.microsoft/print/…`) at an address built from the page's link, so no menus need clicking. Four browser windows, tiled over your screen, copy four pages at a time. A page counts as finished once its text hasn't changed for 4 seconds. Each page has a time limit and one automatic retry. A one-line script stops Loop opening the print dialog.
 3. **Saving progress.** Every copied page is stored in the extension's local storage straight away, so an interrupted export can continue where it stopped.
-4. **Converting to Markdown.** `loop-markdown.js` reads Loop's page HTML. Loop's editor builds headings from `div`s with a heading role, sets bold and italic as inline styles, makes each list item its own one-item list, and puts tables inside real `table`s. The converter turns those into Markdown headings, bold and italic, links, nested bulleted, numbered and check lists, tables (including lists and images inside cells) and dividers. Images are kept inside the `.md` file as `data:` URLs, the way Loop's print view holds them, so they still show without Loop. The summary page zips the files and saves them through Chrome's downloads feature, so pop-up and download blockers don't get in the way.
+4. **Converting to Markdown.** `loop-markdown.js` reads Loop's page HTML. Loop's editor builds headings from `div`s with a heading role, sets bold and italic as inline styles, makes each list item its own one-item list, and puts tables inside real `table`s. The converter turns those into Markdown headings, bold, italic and strikethrough, links, nested bulleted, numbered and check lists, tables (including lists and images inside cells) and dividers. Underline becomes `<u>…</u>` and Loop's text colours `<span style="color: …">`, so they survive in Markdown. Code becomes fenced code blocks, or `` `inline code` `` inside a sentence. Mentions become `@Name`, and task lists keep their due dates and assignees. Images are kept inside the `.md` file as `data:` URLs, the way Loop's print view holds them, so they still show without Loop. The summary page zips the files and saves them through Chrome's downloads feature, so pop-up and download blockers don't get in the way.
 
 ### Measured on a 137-page workspace (November 2026)
 
@@ -55,7 +55,11 @@ The extension isn't in the Chrome Web Store yet. To install it from this folder:
 - Checklist ticks have been checked only against made-up test pages so far.
 - During a workspace export, the four windows cover your screen.
 - Images inside the `.md` files make them larger.
-- Markdown table cells are one line, so lists and paragraphs inside a cell are joined with `<br>`.
+- Markdown table cells are one line, so lists and paragraphs inside a cell are joined with `<br>`, and code inside a cell becomes inline code.
+- Comments aren't exported.
+- Text inside collapsed sections hasn't been checked; it may be missing.
+- Background highlight, quotes and callouts come out as plain text.
+- Task assignees have been checked only against made-up test pages so far.
 
 ## Privacy
 

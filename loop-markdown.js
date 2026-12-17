@@ -5,6 +5,8 @@
 // hold more Scriptor paragraphs. Checked against real pages in 2026-11.
 // Images are already data: URLs in the print view, so they stay inside the .md file. A Loop table is a component
 // inside a paragraph (.scriptor-component-block), with its grabber and row-number cells marked aria-hidden.
+// Checked 2026-12: task dates and mentions are "pills" whose label sits inside an aria-hidden wrapper, code is a
+// text run with class scriptor-code-editor, underline and theme colours are inline styles on text runs.
 
 const LOOP_UI = 'button, svg, [role="toolbar"], tfoot, .scriptor-nonDisplayable-textRun';
 // Pills (task dates, assignees, mentions) keep their label inside an aria-hidden wrapper; other aria-hidden parts are Loop UI
