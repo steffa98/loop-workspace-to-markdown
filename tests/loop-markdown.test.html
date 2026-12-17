@@ -17,6 +17,7 @@ const PILL = (label, initials = '') => '<div data-testid="fluidComponentCellTest
 const MENTION = name => '<span class="scriptor-inline"><div class="scriptor-hosting-element scriptor-component-inline"><div data-testid="resolvedAtMention" role="button">' +
   '<span data-testid="SharedPill-IconId"><span role="img" aria-hidden="true"><span>JD</span><img src="blob:x"></span></span>' +
   '<span data-testid="SharedPill-LabelId"><div data-testid="displayNameTextField">' + name + '</div></span></div></div></span>';
+const CODE = (text, extra = 'scriptor-code-first-and-last') => `<span class="scriptor-textRun scriptor-inline scriptor-code-editor ${extra}" style="font-weight: 600;">${text}</span>`;
 
 const cases = [
   ['headings shift one level', page(P(R('Title'), 'role="heading" aria-level="1"') + P(R('Sub'), 'role="heading" aria-level="3"')),
@@ -71,6 +72,12 @@ const cases = [
     '<span style="color: yellow">y</span> n b\n'],
   ['colour outside underline outside bold', page(P(R('x', 'font-weight: 600; color: var(--ms-themeColorPaletteFontColorDarkRed, #a00); text-decoration: underline;'))),
     '<span style="color: darkred"><u>**x**</u></span>\n'],
+  ['code paragraph is a fenced block, text untouched', page(P(R('') + CODE('select *  from t') + R(''))), '```\nselect *  from t\n```\n'],
+  ['consecutive code paragraphs share one fence', page(P(CODE('a', 'scriptor-code-first')) + P(CODE('b', 'scriptor-code-last')) + P(R('after'))), '```\na\nb\n```\n\nafter\n'],
+  ['inline code, no bold inside', page(P(R('run ') + CODE('npm test') + R(' now'))), 'run `npm test` now\n'],
+  ['inline code with a backtick', page(P(R('x ') + CODE('a`b') + R(' y'))), 'x `` a`b `` y\n'],
+  ['code in a table cell stays inline', page('<table><tr><th>' + P(R('Query')) + '</th></tr><tr><td>' + P(CODE('select 1')) + '</td></tr></table>'),
+    '| Query |\n| --- |\n| `select 1` |\n'],
 ];
 
 const lines = cases.map(([name, html, expected]) => {

@@ -18,6 +18,14 @@ function loopToMarkdown(html, headingShift = 1) {
   if (!doc.querySelector('.scriptor-paragraph, .scriptor-pageFrame li')) return doc.body.textContent.trim() + '\n';
   const blocks = [];
   collectBlocks(doc.body, blocks, headingShift);
+  // Consecutive code paragraphs are one code block in Loop: one fence around their lines
+  for (let k = blocks.length - 1; k >= 0; k--) {
+    if (!blocks[k].code) continue;
+    let first = k;
+    while (first > 0 && blocks[first - 1].code) first--;
+    blocks.splice(first, k - first + 1, { md: '```\n' + blocks.slice(first, k + 1).map(b => b.md).join('\n') + '\n```' });
+    k = first;
+  }
   // List items sit on consecutive lines; everything else is separated by a blank line
   return blocks.map((b, k) => (k === 0 ? '' : b.list && blocks[k - 1].list ? '\n' : '\n\n') + b.md).join('') + '\n';
 }
@@ -29,6 +37,11 @@ function collectBlocks(el, blocks, headingShift) {
     else if (child.tagName === 'LI') blocks.push({ md: listItemMarkdown(child), list: true });
     else if (child.tagName === 'HR' || child.classList.contains('scriptor-horizontal-divider')) blocks.push({ md: '---' });
     else if (child.classList.contains('scriptor-paragraph') && !child.querySelector('table, .scriptor-component-block')) {
+      const runs = [...child.querySelectorAll('.scriptor-textRun')].filter(r => r.textContent);
+      if (runs.length && runs.every(r => r.classList.contains('scriptor-code-editor'))) {
+        blocks.push({ md: runs.map(r => r.textContent).join(''), code: true }); // raw: no style markers inside code
+        continue;
+      }
       const text = inlineMarkdown(child).trim();
       if (!text) continue;
       const level = child.getAttribute('role') === 'heading' ? Number(child.getAttribute('aria-level')) || 1 : 0;
@@ -44,6 +57,7 @@ function inlineMarkdown(el) {
     if (node.nodeType !== Node.ELEMENT_NODE || node.tagName === 'BR') continue;
     if (node.tagName === 'IMG') { out += imageMarkdown(node); continue; }
     if (node.getAttribute('data-testid') === 'resolvedAtMention') { out += `@${node.textContent.trim()}`; continue; }
+    if (node.classList.contains('scriptor-code-editor') && node.textContent) { out += inlineCode(node.textContent); continue; }
     let text = inlineMarkdown(node);
     if (!text.trim()) { out += text; continue; }
     const style = node.getAttribute('style') || '';
@@ -67,6 +81,11 @@ function inlineMarkdown(el) {
 function wrap(text, open, close = open) {
   const [, before, core, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
   return `${before}${open}${core}${close}${after}`;
+}
+
+// A backtick inside needs the double-backtick form
+function inlineCode(text) {
+  return text.includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``;
 }
 
 function imageMarkdown(img) {
@@ -93,7 +112,7 @@ function tableMarkdown(table) {
       // A cell holds the same blocks as a page: paragraphs, lists, images, even a table. Markdown cells are one line.
       const parts = [];
       collectBlocks(cell, parts, 0);
-      const md = parts.length ? parts.map(b => b.md.replace(/^#+ /, '')).join('\n') : cell.textContent.trim();
+      const md = parts.length ? parts.map(b => b.code ? inlineCode(b.md) : b.md.replace(/^#+ /, '')).join('\n') : cell.textContent.trim();
       return md.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, '<br>');
     }))
     .filter(cells => cells.length);
