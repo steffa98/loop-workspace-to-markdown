@@ -10,6 +10,10 @@ const R = (text, style = 'font-weight: 400; font-style: normal;') => `<span clas
 const LI = (text, level = 1, marker = '• ', pos = 1, extra = '') =>
   `<ul><li class="scriptor-listItem-marker-bullet" style='--scriptor-list-marker-text: "${marker}";' aria-level="${level}" aria-posinset="${pos}" ${extra}>${R(text)}<br class="scriptor-EOP"></li></ul>`;
 const page = body => `<div class="scriptor-pageFrame"><div class="scriptor-pageBody">${body}</div></div>`;
+// A Loop pill (task date, assignee): label inside an aria-hidden wrapper, avatar initials in their own aria-hidden span
+const PILL = (label, initials = '') => '<div data-testid="fluidComponentCellTestId"><div role="textbox" data-testid="diasWrapperTestId">' +
+  '<div aria-hidden="true" data-testid="diasTextFieldWrapperTestId"><span data-testid="SharedPill-IconId"><span role="img" aria-hidden="true">' + initials + '</span></span>' +
+  '<span data-testid="SharedPill-LabelId"><span data-testid="diasTextFieldTestId">' + label + '</span></span></div></div></div>';
 
 const cases = [
   ['headings shift one level', page(P(R('Title'), 'role="heading" aria-level="1"') + P(R('Sub'), 'role="heading" aria-level="3"')),
@@ -52,6 +56,10 @@ const cases = [
     'above\n\n---\n\nbelow\n'],
   ['buttons, icons and hidden runs are dropped', page(P(R('keep') + '<button>Add</button><svg></svg><span class="scriptor-nonDisplayable-textRun">x</span>')), 'keep\n'],
   ['not a Loop page: plain text', '<div>Just <b>text</b></div>', 'Just text\n'],
+  ['task table: date and assignee pills kept, avatar initials dropped (shape of a real page, 2026-12)', page(
+    '<table><tr><th>' + P(R('Assigned to')) + '</th><th>' + P(R('Due date')) + '</th></tr>' +
+    '<tr><td>' + PILL('Doe, Jane', 'JD') + '</td><td>' + PILL('Thu, 17 Dec 2026') + '</td></tr></table>'),
+    '| Assigned to | Due date |\n| --- | --- |\n| Doe, Jane | Thu, 17 Dec 2026 |\n'],
 ];
 
 const lines = cases.map(([name, html, expected]) => {

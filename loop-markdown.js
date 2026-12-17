@@ -6,12 +6,15 @@
 // Images are already data: URLs in the print view, so they stay inside the .md file. A Loop table is a component
 // inside a paragraph (.scriptor-component-block), with its grabber and row-number cells marked aria-hidden.
 
-const LOOP_UI = 'button, svg, [aria-hidden="true"], [role="toolbar"], tfoot, .scriptor-nonDisplayable-textRun';
+const LOOP_UI = 'button, svg, [role="toolbar"], tfoot, .scriptor-nonDisplayable-textRun';
+// Pills (task dates, assignees, mentions) keep their label inside an aria-hidden wrapper; other aria-hidden parts are Loop UI
+const PILL_LABEL = '[data-testid="SharedPill-LabelId"]';
 
 // headingShift: page titles are "# Title", so Loop's heading level 1 becomes "##"
 function loopToMarkdown(html, headingShift = 1) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   doc.querySelectorAll(LOOP_UI).forEach(el => el.remove());
+  doc.querySelectorAll('[aria-hidden="true"]').forEach(el => { if (!el.querySelector(PILL_LABEL)) el.remove(); });
   if (!doc.querySelector('.scriptor-paragraph, .scriptor-pageFrame li')) return doc.body.textContent.trim() + '\n';
   const blocks = [];
   collectBlocks(doc.body, blocks, headingShift);
