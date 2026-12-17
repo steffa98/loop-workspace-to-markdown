@@ -26,7 +26,9 @@ function loopToMarkdown(html, headingShift = 1) {
     if (!blocks[k].code) continue;
     let first = k;
     while (first > 0 && blocks[first - 1].code) first--;
-    blocks.splice(first, k - first + 1, { md: '```\n' + blocks.slice(first, k + 1).map(b => b.md).join('\n') + '\n```' });
+    const code = blocks.slice(first, k + 1).map(b => b.md).join('\n');
+    const fence = '`'.repeat(Math.max(3, longestTicks(code) + 1));
+    blocks.splice(first, k - first + 1, { md: `${fence}\n${code}\n${fence}` });
     k = first;
   }
   // List items sit on consecutive lines; everything else is separated by a blank line
@@ -42,7 +44,8 @@ function collectBlocks(el, blocks, headingShift) {
     // A list item is a Scriptor paragraph around a one-item <ul>: let the LI branch give it its marker
     else if (child.classList.contains('scriptor-paragraph') && !child.querySelector('table, .scriptor-component-block, li')) {
       const runs = [...child.querySelectorAll('.scriptor-textRun')].filter(r => r.textContent);
-      if (runs.length && runs.every(r => r.classList.contains('scriptor-code-editor'))) {
+      // A mention or image beside the code would be lost in a fence: such a paragraph stays inline
+      if (runs.length && runs.every(r => r.classList.contains('scriptor-code-editor')) && !child.querySelector('img, [data-testid="resolvedAtMention"]')) {
         blocks.push({ md: runs.map(r => r.textContent).join(''), code: true }); // raw: no style markers inside code
         continue;
       }
@@ -78,7 +81,8 @@ function inlineMarkdown(el) {
     out += text;
   }
   // ponytail: Markdown characters in the text itself (*, _, `) are not escaped; escape them if exports show stray formatting
-  return out.replace(/\*\*\*\*/g, ''); // two bold runs side by side become one
+  // Two bold runs side by side become one; code spans are skipped, so **** inside code stays
+  return out.replace(/(`+)[\s\S]*?\1|\*\*\*\*/g, m => m[0] === '`' ? m : '');
 }
 
 // Keeps spaces outside the markers: "**bold** text", not "**bold **text"
@@ -87,9 +91,15 @@ function wrap(text, open, close = open) {
   return `${before}${open}${core}${close}${after}`;
 }
 
-// A backtick inside needs the double-backtick form
+// Backticks inside need a longer delimiter than their longest run, padded with spaces
 function inlineCode(text) {
-  return text.includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``;
+  const n = longestTicks(text);
+  const tick = '`'.repeat(n + 1), pad = n ? ' ' : '';
+  return `${tick}${pad}${text}${pad}${tick}`;
+}
+
+function longestTicks(text) {
+  return Math.max(0, ...(text.match(/`+/g) || []).map(run => run.length));
 }
 
 function imageMarkdown(img) {

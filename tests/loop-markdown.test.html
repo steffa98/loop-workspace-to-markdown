@@ -88,6 +88,12 @@ const cases = [
   ['consecutive code paragraphs share one fence', page(P(CODE('a', 'scriptor-code-first')) + P(CODE('b', 'scriptor-code-last')) + P(R('after'))), '```\na\nb\n```\n\nafter\n'],
   ['inline code, no bold inside', page(P(R('run ') + CODE('npm test') + R(' now'))), 'run `npm test` now\n'],
   ['inline code with a backtick', page(P(R('x ') + CODE('a`b') + R(' y'))), 'x `` a`b `` y\n'],
+  ['code block holding ``` gets a longer fence', page(P(CODE('```js'))), '````\n```js\n````\n'],
+  ['inline code keeps ****', page(P(R('a ') + CODE('x****y'))), 'a `x****y`\n'],
+  ['inline code with two backticks in a row', page(P(R('x ') + CODE('a``b') + R(' y'))), 'x ``` a``b ``` y\n'],
+  ['code runs with a mention and an image stay one line, nothing dropped', page(
+    P(CODE('npm test') + ' ' + MENTION('Doe, Jane') + ' <img src="data:image/png;base64,AAA=">')),
+    '`npm test` @Doe, Jane ![](data:image/png;base64,AAA=)\n'],
   ['code in a table cell stays inline', page('<table><tr><th>' + P(R('Query')) + '</th></tr><tr><td>' + P(CODE('select 1')) + '</td></tr></table>'),
     '| Query |\n| --- |\n| `select 1` |\n'],
 ];
