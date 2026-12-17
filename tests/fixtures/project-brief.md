@@ -10,11 +10,9 @@ Add inspirational quote here.
 
 ### 🎯️ Goals
 
-bold text **this is in bold and** ***italic***
-
-*only italic*
-
-<u>*underlined*</u>
+1. bold text **this is in bold and** ***italic***
+2. *only italic*
+3. <u>*underlined*</u>
 
 highlighting ~~thingks~~ in this lore ipsum text
 

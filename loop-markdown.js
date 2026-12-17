@@ -38,7 +38,8 @@ function collectBlocks(el, blocks, headingShift) {
     else if (child.tagName === 'IMG') blocks.push({ md: imageMarkdown(child) });
     else if (child.tagName === 'LI') blocks.push({ md: listItemMarkdown(child), list: true });
     else if (child.tagName === 'HR' || child.classList.contains('scriptor-horizontal-divider')) blocks.push({ md: '---' });
-    else if (child.classList.contains('scriptor-paragraph') && !child.querySelector('table, .scriptor-component-block')) {
+    // A list item is a Scriptor paragraph around a one-item <ul>: let the LI branch give it its marker
+    else if (child.classList.contains('scriptor-paragraph') && !child.querySelector('table, .scriptor-component-block, li')) {
       const runs = [...child.querySelectorAll('.scriptor-textRun')].filter(r => r.textContent);
       if (runs.length && runs.every(r => r.classList.contains('scriptor-code-editor'))) {
         blocks.push({ md: runs.map(r => r.textContent).join(''), code: true }); // raw: no style markers inside code

@@ -28,6 +28,10 @@ const cases = [
   ['two bold runs side by side merge', page(P(R('one', 'font-weight: 700;') + R('two', 'font-weight: 700;'))), '**onetwo**\n'],
   ['bullets nest by level, consecutive lines', page(LI('a') + LI('b', 2) + LI('c')), '- a\n    - b\n- c\n'],
   ['numbered list uses position', page(LI('first', 1, '1. ', 1) + LI('second', 1, '2. ', 2)), '1. first\n2. second\n'],
+  ['list items inside a Scriptor paragraph keep their markers (shape of a real page, 2026-12)', page(
+    `<div class="scriptor-paragraph scriptor-listItem">${LI('first', 1, '1. ', 1)}</div>` +
+    `<div class="scriptor-paragraph scriptor-listItem" role="presentation">${LI('nested', 2, '• ', 1)}</div>` + P(R('after'))),
+    '1. first\n    - nested\n\nafter\n'],
   ['checklist', page(LI('done', 1, '', 1, 'aria-checked="true"') + LI('todo', 1, '', 2, 'aria-checked="false"')), '- [x] done\n- [ ] todo\n'],
   ['table: header, cells with paragraphs, pipe escaped, UI removed', page(
     '<table aria-hidden="true"><tr><td>grabber</td></tr></table>' +
