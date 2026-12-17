@@ -64,6 +64,10 @@ const cases = [
     '<table><tr><th>' + P(R('Assigned to')) + '</th><th>' + P(R('Due date')) + '</th></tr>' +
     '<tr><td>' + PILL('Doe, Jane', 'JD') + '</td><td>' + PILL('Thu, 17 Dec 2026') + '</td></tr></table>'),
     '| Assigned to | Due date |\n| --- | --- |\n| Doe, Jane | Thu, 17 Dec 2026 |\n'],
+  ['empty date pill: Loop placeholder "Select date" dropped (shape of a real page, 2026-12)', page(
+    '<table><tr><th>' + P(R('Due date')) + '</th></tr><tr><td>' +
+    PILL('<span data-testid="placeholderTestId">Select date</span>').replace('<span data-testid="diasTextFieldTestId">', '<span>') + '</td></tr></table>'),
+    '| Due date |\n| --- |\n|  |\n'],
   ['mention becomes @Name, avatar dropped (shape of a real page, 2026-12)', page(P(R('ask ') + MENTION('Doe, Jane') + R(' today'))), 'ask @Doe, Jane today\n'],
   ['underline', page(P(R('u', 'text-decoration: underline;'))), '<u>u</u>\n'],
   ['theme text colour by name; default colour and background ignored', page(P(
@@ -80,11 +84,18 @@ const cases = [
     '| Query |\n| --- |\n| `select 1` |\n'],
 ];
 
-const lines = cases.map(([name, html, expected]) => {
-  const got = loopToMarkdown(html);
-  return got === expected ? `PASS ${name}` : `FAIL ${name}\n  expected: ${JSON.stringify(expected)}\n  got:      ${JSON.stringify(got)}`;
-});
-const failed = lines.filter(l => l.startsWith('FAIL')).length;
-document.getElementById('out').textContent = `${cases.length - failed}/${cases.length} passed\n\n${lines.join('\n')}`;
-document.title = failed ? `FAIL (${failed})` : 'PASS';
+// Golden: a real Loop print view (2026-12, names and links replaced) and the Markdown it must give.
+// Needs the folder served over http (fetch), see README.
+(async () => {
+  const text = path => fetch(path, { cache: 'no-store' }).then(r => r.text());
+  const [html, md] = await Promise.all([text('fixtures/project-brief.print.html'), text('fixtures/project-brief.md')]);
+  cases.push(['golden: project-brief (real print view)', html, md]);
+  const lines = cases.map(([name, html, expected]) => {
+    const got = loopToMarkdown(html);
+    return got === expected ? `PASS ${name}` : `FAIL ${name}\n  expected: ${JSON.stringify(expected)}\n  got:      ${JSON.stringify(got)}`;
+  });
+  const failed = lines.filter(l => l.startsWith('FAIL')).length;
+  document.getElementById('out').textContent = `${cases.length - failed}/${cases.length} passed\n\n${lines.join('\n')}`;
+  document.title = failed ? `FAIL (${failed})` : 'PASS';
+})();
 </script>

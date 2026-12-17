@@ -8,7 +8,7 @@
 // Checked 2026-12: task dates and mentions are "pills" whose label sits inside an aria-hidden wrapper, code is a
 // text run with class scriptor-code-editor, underline and theme colours are inline styles on text runs.
 
-const LOOP_UI = 'button, svg, [role="toolbar"], tfoot, .scriptor-nonDisplayable-textRun';
+const LOOP_UI = 'button, svg, [role="toolbar"], tfoot, .scriptor-nonDisplayable-textRun, [data-testid="placeholderTestId"]';
 // Pills (task dates, assignees, mentions) keep their label inside an aria-hidden wrapper; other aria-hidden parts are Loop UI
 const PILL_LABEL = '[data-testid="SharedPill-LabelId"]';
 
