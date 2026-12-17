@@ -43,6 +43,7 @@ function inlineMarkdown(el) {
     if (node.nodeType === Node.TEXT_NODE) { out += node.textContent; continue; }
     if (node.nodeType !== Node.ELEMENT_NODE || node.tagName === 'BR') continue;
     if (node.tagName === 'IMG') { out += imageMarkdown(node); continue; }
+    if (node.getAttribute('data-testid') === 'resolvedAtMention') { out += `@${node.textContent.trim()}`; continue; }
     let text = inlineMarkdown(node);
     if (!text.trim()) { out += text; continue; }
     const style = node.getAttribute('style') || '';

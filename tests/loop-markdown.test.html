@@ -14,6 +14,9 @@ const page = body => `<div class="scriptor-pageFrame"><div class="scriptor-pageB
 const PILL = (label, initials = '') => '<div data-testid="fluidComponentCellTestId"><div role="textbox" data-testid="diasWrapperTestId">' +
   '<div aria-hidden="true" data-testid="diasTextFieldWrapperTestId"><span data-testid="SharedPill-IconId"><span role="img" aria-hidden="true">' + initials + '</span></span>' +
   '<span data-testid="SharedPill-LabelId"><span data-testid="diasTextFieldTestId">' + label + '</span></span></div></div></div>';
+const MENTION = name => '<span class="scriptor-inline"><div class="scriptor-hosting-element scriptor-component-inline"><div data-testid="resolvedAtMention" role="button">' +
+  '<span data-testid="SharedPill-IconId"><span role="img" aria-hidden="true"><span>JD</span><img src="blob:x"></span></span>' +
+  '<span data-testid="SharedPill-LabelId"><div data-testid="displayNameTextField">' + name + '</div></span></div></div></span>';
 
 const cases = [
   ['headings shift one level', page(P(R('Title'), 'role="heading" aria-level="1"') + P(R('Sub'), 'role="heading" aria-level="3"')),
@@ -60,6 +63,7 @@ const cases = [
     '<table><tr><th>' + P(R('Assigned to')) + '</th><th>' + P(R('Due date')) + '</th></tr>' +
     '<tr><td>' + PILL('Doe, Jane', 'JD') + '</td><td>' + PILL('Thu, 17 Dec 2026') + '</td></tr></table>'),
     '| Assigned to | Due date |\n| --- | --- |\n| Doe, Jane | Thu, 17 Dec 2026 |\n'],
+  ['mention becomes @Name, avatar dropped (shape of a real page, 2026-12)', page(P(R('ask ') + MENTION('Doe, Jane') + R(' today'))), 'ask @Doe, Jane today\n'],
 ];
 
 const lines = cases.map(([name, html, expected]) => {
