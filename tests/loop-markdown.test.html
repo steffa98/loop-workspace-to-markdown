@@ -1,7 +1,9 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>loop-markdown tests</title>
-<!-- Open this file in Chrome: it runs the converter on made-up Loop HTML and shows PASS/FAIL per case. -->
+<!-- Runs the converter on made-up Loop HTML and on a real print view, and shows PASS/FAIL per case.
+     Serve the repo folder (python -m http.server 8765) and open http://localhost:8765/tests/loop-markdown.test.html:
+     opened as a file, the golden fixtures can't be fetched and the page shows FAIL (golden fetch). -->
 <pre id="out">running…</pre>
 <script src="../loop-markdown.js"></script>
 <script>
@@ -10,6 +12,14 @@ const R = (text, style = 'font-weight: 400; font-style: normal;') => `<span clas
 const LI = (text, level = 1, marker = '• ', pos = 1, extra = '') =>
   `<ul><li class="scriptor-listItem-marker-bullet" style='--scriptor-list-marker-text: "${marker}";' aria-level="${level}" aria-posinset="${pos}" ${extra}>${R(text)}<br class="scriptor-EOP"></li></ul>`;
 const page = body => `<div class="scriptor-pageFrame"><div class="scriptor-pageBody">${body}</div></div>`;
+// A Loop pill (task date, assignee): label inside an aria-hidden wrapper, avatar initials in their own aria-hidden span
+const PILL = (label, initials = '', extra = '') => '<div data-testid="fluidComponentCellTestId"><div role="textbox" data-testid="diasWrapperTestId">' +
+  '<div aria-hidden="true" data-testid="diasTextFieldWrapperTestId"><span data-testid="SharedPill-IconId"><span role="img" aria-hidden="true">' + initials + '</span></span>' +
+  '<span data-testid="SharedPill-LabelId"><span data-testid="diasTextFieldTestId">' + label + '</span></span>' + extra + '</div></div></div>';
+const MENTION = name => '<span class="scriptor-inline"><div class="scriptor-hosting-element scriptor-component-inline"><div data-testid="resolvedAtMention" role="button">' +
+  '<span data-testid="SharedPill-IconId"><span role="img" aria-hidden="true"><span>JD</span><img src="blob:x"></span></span>' +
+  '<span data-testid="SharedPill-LabelId"><div data-testid="displayNameTextField">' + name + '</div></span></div></div></span>';
+const CODE = (text, extra = 'scriptor-code-first-and-last') => `<span class="scriptor-textRun scriptor-inline scriptor-code-editor ${extra}" style="font-weight: 600;">${text}</span>`;
 
 const cases = [
   ['headings shift one level', page(P(R('Title'), 'role="heading" aria-level="1"') + P(R('Sub'), 'role="heading" aria-level="3"')),
@@ -20,6 +30,10 @@ const cases = [
   ['two bold runs side by side merge', page(P(R('one', 'font-weight: 700;') + R('two', 'font-weight: 700;'))), '**onetwo**\n'],
   ['bullets nest by level, consecutive lines', page(LI('a') + LI('b', 2) + LI('c')), '- a\n    - b\n- c\n'],
   ['numbered list uses position', page(LI('first', 1, '1. ', 1) + LI('second', 1, '2. ', 2)), '1. first\n2. second\n'],
+  ['list items inside a Scriptor paragraph keep their markers (shape of a real page, 2026-12)', page(
+    `<div class="scriptor-paragraph scriptor-listItem">${LI('first', 1, '1. ', 1)}</div>` +
+    `<div class="scriptor-paragraph scriptor-listItem" role="presentation">${LI('nested', 2, '• ', 1)}</div>` + P(R('after'))),
+    '1. first\n    - nested\n\nafter\n'],
   ['checklist', page(LI('done', 1, '', 1, 'aria-checked="true"') + LI('todo', 1, '', 2, 'aria-checked="false"')), '- [x] done\n- [ ] todo\n'],
   ['table: header, cells with paragraphs, pipe escaped, UI removed', page(
     '<table aria-hidden="true"><tr><td>grabber</td></tr></table>' +
@@ -52,13 +66,58 @@ const cases = [
     'above\n\n---\n\nbelow\n'],
   ['buttons, icons and hidden runs are dropped', page(P(R('keep') + '<button>Add</button><svg></svg><span class="scriptor-nonDisplayable-textRun">x</span>')), 'keep\n'],
   ['not a Loop page: plain text', '<div>Just <b>text</b></div>', 'Just text\n'],
+  ['task table: date and assignee pills kept, avatar initials dropped (shape of a real page, 2026-12)', page(
+    '<table><tr><th>' + P(R('Assigned to')) + '</th><th>' + P(R('Due date')) + '</th></tr>' +
+    '<tr><td>' + PILL('Doe, Jane', 'JD') + '</td><td>' + PILL('Thu, 17 Dec 2026') + '</td></tr></table>'),
+    '| Assigned to | Due date |\n| --- | --- |\n| Doe, Jane | Thu, 17 Dec 2026 |\n'],
+  ['empty date pill: Loop placeholder "Select date" dropped (shape of a real page, 2026-12)', page(
+    '<table><tr><th>' + P(R('Due date')) + '</th></tr><tr><td>' +
+    PILL('<span data-testid="placeholderTestId">Select date</span>').replace('<span data-testid="diasTextFieldTestId">', '<span>') + '</td></tr></table>'),
+    '| Due date |\n| --- |\n|  |\n'],
+  ['pill: only its label is kept, other text in the hidden wrapper (tooltip, unmarked placeholder) dropped', page(
+    '<table><tr><th>' + P(R('Assigned to')) + '</th></tr><tr><td>' +
+    PILL('Doe, Jane', 'JD', '<div role="tooltip">Assigned by Smith</div><span>Pick a person</span>') + '</td></tr></table>'),
+    '| Assigned to |\n| --- |\n| Doe, Jane |\n'],
+  ['mention becomes @Name, avatar dropped (shape of a real page, 2026-12)', page(P(R('ask ') + MENTION('Doe, Jane') + R(' today'))), 'ask @Doe, Jane today\n'],
+  ['underline', page(P(R('u', 'text-decoration: underline;'))), '<u>u</u>\n'],
+  ['theme text colour by name; default colour and background ignored', page(P(
+    R('y', 'color: var(--ms-themeColorPaletteFontColorYellow, #fdea3d);') + ' ' +
+    R('n', 'color: var(--colorNeutralForeground1);') + ' ' + R('b', 'background-color: #fff;'))),
+    '<span style="color: yellow">y</span> n b\n'],
+  ['colour outside underline outside bold', page(P(R('x', 'font-weight: 600; color: var(--ms-themeColorPaletteFontColorDarkRed, #a00); text-decoration: underline;'))),
+    '<span style="color: darkred"><u>**x**</u></span>\n'],
+  ['code paragraph is a fenced block, text untouched', page(P(R('') + CODE('select *  from t') + R(''))), '```\nselect *  from t\n```\n'],
+  ['consecutive code paragraphs share one fence', page(P(CODE('a', 'scriptor-code-first')) + P(CODE('b', 'scriptor-code-last')) + P(R('after'))), '```\na\nb\n```\n\nafter\n'],
+  ['inline code, no bold inside', page(P(R('run ') + CODE('npm test') + R(' now'))), 'run `npm test` now\n'],
+  ['inline code with a backtick', page(P(R('x ') + CODE('a`b') + R(' y'))), 'x `` a`b `` y\n'],
+  ['code block holding ``` gets a longer fence', page(P(CODE('```js'))), '````\n```js\n````\n'],
+  ['inline code keeps ****', page(P(R('a ') + CODE('x****y'))), 'a `x****y`\n'],
+  ['inline code with two backticks in a row', page(P(R('x ') + CODE('a``b') + R(' y'))), 'x ``` a``b ``` y\n'],
+  ['code runs with a mention and an image stay one line, nothing dropped', page(
+    P(CODE('npm test') + ' ' + MENTION('Doe, Jane') + ' <img src="data:image/png;base64,AAA=">')),
+    '`npm test` @Doe, Jane ![](data:image/png;base64,AAA=)\n'],
+  ['code in a table cell stays inline', page('<table><tr><th>' + P(R('Query')) + '</th></tr><tr><td>' + P(CODE('select 1')) + '</td></tr></table>'),
+    '| Query |\n| --- |\n| `select 1` |\n'],
 ];
 
-const lines = cases.map(([name, html, expected]) => {
-  const got = loopToMarkdown(html);
-  return got === expected ? `PASS ${name}` : `FAIL ${name}\n  expected: ${JSON.stringify(expected)}\n  got:      ${JSON.stringify(got)}`;
-});
-const failed = lines.filter(l => l.startsWith('FAIL')).length;
-document.getElementById('out').textContent = `${cases.length - failed}/${cases.length} passed\n\n${lines.join('\n')}`;
-document.title = failed ? `FAIL (${failed})` : 'PASS';
+// Golden: a real Loop print view (2026-12, names and links replaced) and the Markdown it must give.
+(async () => {
+  const text = path => fetch(path, { cache: 'no-store' }).then(r => r.text());
+  const golden = await Promise.all([text('fixtures/project-brief.print.html'), text('fixtures/project-brief.md')]).catch(() => null);
+  if (!golden) {
+    document.title = 'FAIL (golden fetch)';
+    document.getElementById('out').textContent = 'Could not fetch tests/fixtures: serve the repo folder over http (python -m http.server 8765) and open this page from there.';
+    return;
+  }
+  const [html, md] = golden;
+  // git on Windows (core.autocrlf) checks the .md out with CRLF; the converter always writes \n
+  cases.push(['golden: project-brief (real print view)', html, md.replace(/\r\n/g, '\n')]);
+  const lines = cases.map(([name, html, expected]) => {
+    const got = loopToMarkdown(html);
+    return got === expected ? `PASS ${name}` : `FAIL ${name}\n  expected: ${JSON.stringify(expected)}\n  got:      ${JSON.stringify(got)}`;
+  });
+  const failed = lines.filter(l => l.startsWith('FAIL')).length;
+  document.getElementById('out').textContent = `${cases.length - failed}/${cases.length} passed\n\n${lines.join('\n')}`;
+  document.title = failed ? `FAIL (${failed})` : 'PASS';
+})();
 </script>
